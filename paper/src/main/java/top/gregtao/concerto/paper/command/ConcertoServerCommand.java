@@ -8,7 +8,6 @@ import io.papermc.paper.command.brigadier.argument.ArgumentTypes;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import top.gregtao.concerto.core.config.CacheManager;
 import top.gregtao.concerto.core.http.kugou.KuGouMusicApiClient;
@@ -27,9 +26,13 @@ import java.util.UUID;
 
 public class ConcertoServerCommand {
 
+    private static boolean hasAdminPermission(CommandSourceStack source) {
+        return ServerMusicNetworkHandler.hasAdminPermission(source.getSender());
+    }
+
     public static LiteralCommandNode<CommandSourceStack> build() {
         return Commands.literal("concerto-server").then(
-                Commands.literal("audit").requires(source -> source.getExecutor() != null && source.getExecutor().isOp()).then(
+                Commands.literal("audit").requires(ConcertoServerCommand::hasAdminPermission).then(
                         Commands.argument("uuid", ArgumentTypes.uuid()).executes(context -> {
                             UUID uuid = context.getArgument("uuid", UUID.class);
                             ServerMusicNetworkHandler.passAudition(context.getSource().getSender(), uuid);
@@ -72,13 +75,13 @@ public class ConcertoServerCommand {
                         )
                 )
         ).then(
-                Commands.literal("reload").requires(source -> source.getExecutor() != null && source.getExecutor().isOp())
+                Commands.literal("reload").requires(ConcertoServerCommand::hasAdminPermission)
                         .executes(context -> {
                             ConcertoPaperPlugin.reload();
                             return 0;
                         })
         ).then(
-                Commands.literal("reload-cookie").requires(source -> source.getExecutor() != null && source.getExecutor().isOp())
+                Commands.literal("reload-cookie").requires(ConcertoServerCommand::hasAdminPermission)
                         .executes(context -> {
                             NeteaseCloudApiClient.INSTANCE.readCookie();
                             QQMusicApiClient.INSTANCE.readCookie();
@@ -86,20 +89,21 @@ public class ConcertoServerCommand {
                             return 0;
                         })
         ).then(
-                Commands.literal("clean-cache").requires(source -> source.getExecutor() != null && source.getExecutor().isOp())
+                Commands.literal("clean-cache").requires(ConcertoServerCommand::hasAdminPermission)
                         .executes(context -> {
                             CacheManager.cleanAllCache();
                             return 0;
                         })
         ).then(
                 Commands.literal("fetch-radios")
-                        .requires(source -> true).executes(context -> {
-                            Player player = Bukkit.getPlayer(context.getSource().getSender().getName());
-                            ServerMusicNetworkHandler.sendS2CPresetRadiosPacket(player);
+                        .requires(source -> source.getSender() instanceof Player).executes(context -> {
+                            if (context.getSource().getSender() instanceof Player player) {
+                                ServerMusicNetworkHandler.sendS2CPresetRadiosPacket(player);
+                            }
                             return 0;
                         })
         ).then(
-                Commands.literal("agent").requires(source -> source.getExecutor() != null && source.getExecutor().isOp()).then(
+                Commands.literal("agent").requires(ConcertoServerCommand::hasAdminPermission).then(
                         Commands.literal("reset").executes(context -> {
                             ServerMusicAgent.INSTANCE.reset();
                             return 0;

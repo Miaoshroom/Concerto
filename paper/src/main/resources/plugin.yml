@@ -10,6 +10,9 @@ channels:
   - concerto:main
 
 permissions:
+  concerto.admin:
+    description: Allow player to use Concerto server administration commands and receive share audit notifications
+    default: op
   concerto.room.create:
     description: Allow player to create music rooms
     default: op

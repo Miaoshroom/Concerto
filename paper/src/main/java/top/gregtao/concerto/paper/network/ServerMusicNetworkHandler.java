@@ -22,6 +22,10 @@ public class ServerMusicNetworkHandler {
     public static final int WAIT_LIST_MAX_SIZE = 300;
     public static final Map<UUID, MusicDataPacket> WAIT_AUDITION = new HashMap<>();
 
+    public static boolean hasAdminPermission(CommandSender sender) {
+        return sender.isOp() || sender.hasPermission("concerto.admin");
+    }
+
     public static void removeFirst() {
         Iterator<Map.Entry<UUID, MusicDataPacket>> iterator = WAIT_AUDITION.entrySet().iterator();
         if (!iterator.hasNext()) return;
@@ -100,13 +104,14 @@ public class ServerMusicNetworkHandler {
 
     public static void sendS2CAuditionSyncData(UUID uuid, MusicDataPacket packet, boolean isDelete) {
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.isOp()) {
+            if (hasAdminPermission(player)) {
                 sendAuditionSyncPacket(uuid, player, packet, isDelete);
             }
         }
     }
 
     public static void sendS2CAllAuditionData(Player player) {
+        if (!hasAdminPermission(player)) return;
         WAIT_AUDITION.forEach((uuid, packet) -> sendAuditionSyncPacket(uuid, player, packet, false));
     }
 
@@ -167,7 +172,7 @@ public class ServerMusicNetworkHandler {
                     if (audit) {
                         UUID uuid = UUID.randomUUID();
                         for (Player player : Bukkit.getOnlinePlayers()) {
-                            if (player.isOp() || player.hasPermission("concerto.admin")) {
+                            if (hasAdminPermission(player)) {
                                 player.sendMessage(ComponentUtil.PAGE_SPLIT);
                                 player.sendMessage(ConcertoServerCommand.chatMessageBuilder(
                                         uuid, packet.from, packet.music.getMeta().title()));
